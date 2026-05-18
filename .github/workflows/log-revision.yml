@@ -1,0 +1,39 @@
+name: Log revision
+
+on:
+  workflow_dispatch:
+    inputs:
+      cours:
+        description: "Cours (analyse/physique/info/progos/alpano/archi/autres)"
+        required: true
+        type: string
+      duree_min:
+        description: "Durée en minutes"
+        required: true
+        type: string
+      sujet:
+        description: "Sujet (optionnel)"
+        required: false
+        default: ""
+        type: string
+
+jobs:
+  log:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Append to revisions.csv
+        run: |
+          DATE=$(date +%Y-%m-%d)
+          SUJET="${{ github.event.inputs.sujet }}"
+          SUJET="${SUJET//,/;}"
+          echo "${DATE},${{ github.event.inputs.cours }},${{ github.event.inputs.duree_min }},${SUJET}" >> revisions.csv
+
+      - name: Commit
+        run: |
+          git config user.name "epfl-sync-bot"
+          git config user.email "bot@epfl-sync"
+          git add revisions.csv
+          git commit -m "rev: ${{ github.event.inputs.cours }} ${{ github.event.inputs.duree_min }}min"
+          git push
